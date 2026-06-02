@@ -6,6 +6,7 @@ import LoginDto from './dto/login.dto.js';
 import ForgotPasswordDto from './dto/forgot-password.dto.js';
 import ResetPasswordDto from './dto/reset-password.dto.js';
 import validate from '../../common/middleware/validate.middleware.js';
+import upload from '../../common/middleware/multer.middleware.js';
 
 const router = Router();
 
@@ -16,6 +17,7 @@ router.post("/logout", authenticate, controller.logout);
 router.get("/verify-email/:token", controller.verifyEmail);
 router.post("/forgot-password", validate(ForgotPasswordDto), controller.forgotPassword);
 router.put("/reset-password/:token", validate(ResetPasswordDto), controller.resetPassword);
+router.post("/avatar", authenticate, upload.single("avatar"), controller.uploadAvatar);
 router.get("/me", authenticate, controller.getMe);
 
 export default router;

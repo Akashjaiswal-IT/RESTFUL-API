@@ -3,6 +3,9 @@ import ApiError from "./../../common/utils/api-error.js";
 import crypto from "crypto";
 import { sendVerificationEmail, sendPasswordResetEmail } from "../../common/config/email.js";
 import { generateAccessToken, generateRefreshToken, generateResetToken, verifyAccessToken, verifyRefreshToken } from "../../common/utils/jwt.utils.js";
+import fs from "fs";
+import imagekit from "../../common/config/imagekit.js";
+import { toFile } from "@imagekit/nodejs";
 
 const hashToken = (token) => {
     return crypto.createHash("sha256").update(token).digest("hex");
@@ -123,6 +126,32 @@ const getMe = async (userId) => {
     return user;
 }
 
+const avatarUpload = async (userId, file) => {
+    try {
+        const fileBuffer = fs.readFileSync(file.path);
+        const imagekitFile = await toFile(fileBuffer, file.filename, { type: file.mimetype });
+        const uploadResponse = await imagekit.files.upload({
+            file: imagekitFile,
+            fileName: file.filename,
+            folder: "/user-avatars"
+        });
+        await User.findByIdAndUpdate(userId, { avatar: uploadResponse.url }, { new: true });
+        fs.unlinkSync(file.path);
+        return { avatarUrl: uploadResponse.url, fileId:uploadResponse.fileId };
+    }
+    catch (err) {
+        try {
+            if (file.path && fs.existsSync(file.path)) {
+                fs.unlinkSync(file.path);
+            }
+        } catch (unlinkErr) {
+            console.error("Failed to delete temp file:", unlinkErr);
+        }
+        console.log(err);
+        throw ApiError.internal("Failed to upload avatar", err.message);
+    }
+}
+
 export default {
     register,
     login,
@@ -131,5 +160,6 @@ export default {
     verifyEmail,
     resetPassword,
     getMe,
-    forgotPassword
+    forgotPassword,
+    avatarUpload
 }

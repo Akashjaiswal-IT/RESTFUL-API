@@ -1,4 +1,5 @@
 import authService from "./auth.service.js";
+import ApiError from "../../common/utils/api-error.js";
 import ApiResponse from "../../common/utils/api-response.js";
 
 const register = async (req, res) => {
@@ -53,6 +54,19 @@ const getMe = async (req, res) => {
   ApiResponse.ok(res, "User profile retrieved", user);
 };
 
+const uploadAvatar = async (req, res) => {
+  try {
+    const file = req.file;
+    if (!file) {
+      throw ApiError.badRequest("No file uploaded");
+    }
+    const result = await authService.avatarUpload(req.user.id, file);
+    ApiResponse.ok(res, "Avatar uploaded successfully", result);
+  } catch (error) {
+    throw ApiError.internal(error.message || "Failed to upload avatar");
+  }
+};
+
 export default {
   register,
   login,
@@ -62,4 +76,5 @@ export default {
   forgotPassword,
   resetPassword,
   getMe,
+  uploadAvatar
 };
